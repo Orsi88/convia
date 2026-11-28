@@ -25,7 +25,8 @@ TERMINALS = {"5201108": "Anápolis", "5218805": "Rio Verde", "5220405": "São Si
 NODES = {"3515202": "Estrela d'Oeste (SP)", "3548500": "Santos (SP)", "1718204": "Porto Nacional (TO)",
          "2111300": "São Luís (MA)"}
 # Unidade da Receita de despacho (Comex Stat) → ponto de chegada das exportações.
-PORTS = {"3548500": re.compile(r"PORTO DE SANTOS"), "2111300": re.compile(r"S[AÃ]O LU[IÍ]S|ITAQUI")}
+# O porto do Itaqui despacha pelas unidades de São Luís; "ITAQUI" sozinho pegaria a alfândega de Itaqui (RS).
+PORTS = {"3548500": re.compile(r"PORTO DE SANTOS"), "2111300": re.compile(r"S[AÃ]O LU[IÍ]S")}
 PROCESSED = Path("data/processed")
 WEB = Path(__file__).parent / "web"
 

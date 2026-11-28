@@ -30,7 +30,17 @@ As exportações de Goiás vão para `data/processed/pnl-go-export-2023.csv`. A 
 
 A soma junta os pares com origem a até 100 km dos terminais de Anápolis, Rio Verde e São Simão e chegada a até 100 km de Estrela d'Oeste, Santos, Porto Nacional ou São Luís. O Comex Stat estima a parte das exportações que sai por Santos e pelo Itaqui. Sem ele, as exportações ficam fora da soma e o painel mostra quanto falta. `GET /api/corridors/norte-sul` entrega o resultado.
 
-- `GET /api/meta` expõe a versão do recorte e a data de atualização. A versão do modelo permanece `null` até a implementação do modelo analítico.
+Se o certificado do site do Comex Stat estiver vencido (aconteceu em nov/2026), a coleta aceita `--unverified-tls "<motivo>"`: o motivo vai para o manifesto, e o arquivo deve ser conferido depois pelo total exportado pelo Brasil no ano.
+
+## IPF (índice de priorização)
+
+```powershell
+.\.venv\Scripts\python.exe -m convia.ipf
+```
+
+Calcula o IPF versão 1 (0 a 100) para os 40 pares sugeridos e para os grupos terminal → chegada do corredor, em dois rankings separados. Componentes e pesos: carga 30%, frete 25%, segurança 25%, tráfego 10% (opcional) e economia 10% (opcional), normalizados por posição percentual. Os pesos são hipótese de trabalho. A conta de frete é a de `parametros.js`, executada pelo Node. Grava `data/processed/ipf-v1.json`; `GET /api/ipf` entrega o resultado e a aba Ranking o mostra.
+
+- `GET /api/meta` expõe a versão do recorte, a versão do modelo (`ipf-v1`, ou `null` sem o IPF calculado) e a data de atualização.
 - `GET /api/sources` lista as fontes usadas pelo painel, com o ano de referência e o uso de cada uma.
 
 `src/convia/` contém o pacote Python. A pasta local `data/` é destinada às bases de trabalho e fica fora do Git.

@@ -36,7 +36,7 @@ def metadata() -> dict[str, str | None]:
     folder, manifest = snapshot()
     return {
         "database_version": folder.name,
-        "model_version": None,
+        "model_version": next((f.stem for f in sorted(_processed().glob("ipf-v*.json"), reverse=True)), None),
         "updated_at": manifest["created_at"],
     }
 
@@ -254,6 +254,18 @@ def world_railways() -> dict:
     return json.loads((web / "ferrovias-mundo.json").read_text(encoding="utf-8"))
 
 
+def _processed() -> Path:
+    return Path(os.environ.get("CONVIA_DATA_DIR", "data")) / "processed"
+
+
+@app.get("/api/ipf")
+def ipf() -> dict:
+    path = next(iter(sorted(_processed().glob("ipf-v*.json"), reverse=True)), None)
+    if path is None:
+        raise HTTPException(503, "IPF ainda indisponível: rode python -m convia.ipf")
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
 @app.get("/api/cargo/pairs")
 def cargo_pairs() -> dict:
     path = Path(os.environ.get("CONVIA_DATA_DIR", "data")) / "processed" / "pares-go.json"
@@ -316,7 +328,7 @@ def sources() -> list[dict[str, str]]:
          "url": "https://www.gov.br/antt/pt-br/assuntos/ferrovias/relatorio-de-tarifas-e-precos/relatorio-de-tarifas-e-precos"},
         {"name": "Infra S.A. — Matriz de cargas do PNL 2050", "year": "2023 (base)", "use": "Carga entre municípios e exportações",
          "url": "https://pit.infrasa.gov.br/dados-abertos/"},
-        {"name": "Comex Stat (MDIC) — exportações por porto", "year": "2023", "use": "Porto de saída das exportações (coleta pendente)",
+        {"name": "Comex Stat (MDIC) — exportações por porto", "year": "2023", "use": "Porto de saída das exportações do corredor (certificado do site vencido na coleta: conferido pelo total nacional)",
          "url": "https://comexstat.mdic.gov.br/"},
         {"name": "Conab — Boletim logístico", "year": "ago/2026", "use": "Frete rodoviário de grãos",
          "url": "https://www.gov.br/conab/pt-br/atuacao/logistica/boletim-logistico"},

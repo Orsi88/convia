@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>CONVIA | Goiás → Brasil</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
-  <link rel="stylesheet" href="/assets/dashboard.css?v=mundo-equilibrio-1">
+  <link rel="stylesheet" href="/assets/dashboard.css?v=ipf-1">
   <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous" defer></script>
-  <script src="/assets/dashboard.js?v=mundo-equilibrio-1" type="module"></script>
+  <script src="/assets/dashboard.js?v=ipf-1" type="module"></script>
 </head>
 <body>
   <header class="masthead">
@@ -15,6 +15,7 @@
       <div class="brand"><img src="/assets/mascote.png" alt="" width="42" height="39"><h1>CONVIA</h1></div>
       <nav aria-label="Áreas do painel">
         <a href="#ferrovias" aria-current="page">Explorar trajetos</a>
+        <a href="#ranking">Ranking</a>
         <a href="#seguranca">Segurança</a>
         <a href="#rodovias">Rodovias</a>
         <a href="#economia">Economia</a>
@@ -155,6 +156,17 @@
         <p class="panel-note">Fluxos com origem ou destino em Goiás. TU e TKU são exibidos como na fonte.</p>
         <div id="rail-table"></div>
       </details>
+    </section>
+    <section class="panel" id="ranking" aria-labelledby="ranking-heading" hidden>
+      <div class="panel-header"><div><h2 id="ranking-heading">Ranking de priorização (IPF)</h2><p id="ranking-version"></p></div></div>
+      <p class="panel-note">O IPF vai de 0 a 100 e ordena os candidatos a estudo ferroviário. Cada componente vira uma posição percentual entre os candidatos e entra com o seu peso. <strong>Os pesos são hipótese de trabalho</strong>, não resultado de estudo. Um IPF alto indica prioridade de estudo, não viabilidade.</p>
+      <p id="ranking-status" class="status" role="status"></p>
+      <div id="ranking-weights" class="ipf-legend"></div>
+      <h3>Corredor da Norte-Sul: terminal → chegada</h3>
+      <div class="table-scroll" role="region" aria-label="Ranking dos grupos do corredor" tabindex="0"><table><thead id="ranking-corridors-head"></thead><tbody id="ranking-corridors"></tbody></table></div>
+      <h3>Pares sugeridos (300 km ou mais)</h3>
+      <div class="table-scroll" role="region" aria-label="Ranking dos pares" tabindex="0"><table><thead id="ranking-pairs-head"></thead><tbody id="ranking-pairs"></tbody></table></div>
+      <details><summary>Como cada componente é medido</summary><ul id="ranking-method"></ul></details>
     </section>
     <section class="panel" id="seguranca" aria-labelledby="safety-heading" hidden>
       <div class="panel-header">

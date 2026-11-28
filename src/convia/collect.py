@@ -5,6 +5,7 @@ import csv
 from datetime import UTC, datetime
 import hashlib
 import json
+import ssl
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.parse import urlencode
@@ -80,7 +81,7 @@ def validate(path: Path, source: str, year: int) -> None:
             raise ValueError(f"IBGE sem resultados para {year}")
 
 
-def collect(root: Path, source: str, url: str, filename: str, year: int) -> Path:
+def collect(root: Path, source: str, url: str, filename: str, year: int, unverified_tls: str | None = None) -> Path:
     date = datetime.now(UTC)
     destination = root / source
     destination.mkdir(parents=True, exist_ok=True)
@@ -88,7 +89,9 @@ def collect(root: Path, source: str, url: str, filename: str, year: int) -> Path
         stage = Path(staging)
         path = stage / filename
         digest = hashlib.sha256()
-        with urlopen(url, timeout=180) as response, path.open("wb") as output:
+        # Só com --unverified-tls: o motivo vai para o manifesto, e o conteúdo é validado e conferido depois.
+        context = ssl._create_unverified_context() if unverified_tls else None
+        with urlopen(url, timeout=180, context=context) as response, path.open("wb") as output:
             for block in iter(lambda: response.read(65536), b""):
                 output.write(block)
                 digest.update(block)
@@ -103,7 +106,7 @@ def collect(root: Path, source: str, url: str, filename: str, year: int) -> Path
                     "reference_year": year,
                     "filename": filename,
                     "sha256": digest.hexdigest(),
-                },
+                } | ({"tls_verified": False, "tls_note": unverified_tls} if unverified_tls else {}),
                 indent=2,
             ) + "\n",
             encoding="utf-8",
@@ -119,6 +122,8 @@ def main() -> None:
     parser.add_argument("--municipality", action="append", help="Código IBGE do município")
     parser.add_argument("--state", choices=("GO", "BR"), help="Coletar todos os municípios de Goiás ou do Brasil")
     parser.add_argument("--output", type=Path, default=Path("data/raw"))
+    parser.add_argument("--unverified-tls", metavar="MOTIVO",
+                        help="Baixar sem verificar o certificado (ex.: certificado oficial vencido); o motivo fica no manifesto")
     args = parser.parse_args()
     if args.source == "ibge":
         if args.state:
@@ -156,7 +161,7 @@ def main() -> None:
             "comex-urf": (COMEX_URF, "URF.csv", 2023),
         }[args.source]
     try:
-        print(collect(args.output, args.source, url, filename, year))
+        print(collect(args.output, args.source, url, filename, year, args.unverified_tls))
     except (OSError, ValueError, TypeError, KeyError, BadZipFile) as error:
         parser.exit(1, f"Falha na coleta {args.source}: {error}\n")
 

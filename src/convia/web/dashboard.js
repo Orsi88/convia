@@ -390,7 +390,7 @@ async function loadNorteSul() {
       data.origins + ' municípios de origem em Goiás. Total no corredor: ' + whole(groups.reduce((sum, group) => sum + group.tonnes, 0)) + ' t/ano.',
       data.ports_estimated
         ? 'Exportações divididas pelos portos conforme o Comex Stat (MDIC), 2023: estimativa. ' + whole(pending) + ' t/ano saem por outros portos e ficam fora.'
-        : 'Pendente: ' + whole(pending) + ' t/ano exportadas a partir dessas origens ainda não entram na soma, porque o porto de saída depende do Comex Stat, que não foi coletado.',
+        : 'Pendente: ' + whole(pending) + ' t/ano exportadas a partir dessas origens ainda não entram na soma, porque o porto de saída depende do Comex Stat (rode python -m convia.corridor depois da coleta).',
       'Terminais de Goiás citados na imprensa; a ANTT não publica a lista oficial de pátios. Fonte: ' + data.source + '.',
     ].join(' ');
     status.textContent = '';
@@ -1268,7 +1268,60 @@ async function loadEconomy() {
   }
 }
 
+// ---- Ranking (IPF) ------------------------------------------------------------------------------
+const IPF_LABELS = { carga: 'Carga', frete: 'Frete', seguranca: 'Segurança', trafego: 'Tráfego', economia: 'Economia' };
+const IPF_COLORS = { carga: '#ffad70', frete: '#9fd5a9', seguranca: '#e58a8a', trafego: '#8ab4e5', economia: '#c9a6e8' };
+
+function ipfBar(contributions) {
+  const bar = element('div');
+  bar.className = 'ipf-bar';
+  for (const [name, value] of Object.entries(contributions)) {
+    const part = element('span');
+    part.style.width = value + '%';
+    part.style.background = IPF_COLORS[name];
+    part.title = IPF_LABELS[name] + ': ' + format(value) + ' pontos';
+    bar.append(part);
+  }
+  return bar;
+}
+
+function ipfTable(head, body, rows) {
+  head.replaceChildren(element('tr'));
+  head.firstChild.append(...['#', 'Candidato', 'IPF (0–100)', 'Contribuição de cada componente', 'Carga (t/ano)', 'Economia de frete (R$/t)', 'Acidentes com vítima perto da rota', 'Distância (km)']
+    .map((text) => Object.assign(element('th', text), { scope: 'col' })));
+  body.replaceChildren(...rows.map((row) => {
+    const tr = element('tr');
+    const bar = element('td');
+    if (row.contributions) bar.append(ipfBar(row.contributions));
+    tr.append(element('td', row.rank ?? '—'), element('td', row.name + (row.missing.length ? ' (sem ' + row.missing.map((n) => IPF_LABELS[n].toLowerCase()).join(', ') + ')' : '')),
+      element('td', row.ipf ?? row.status), bar, element('td', format(row.values.carga)),
+      element('td', format(row.values.frete)), element('td', format(row.values.acidentes)), element('td', format(row.values.km)));
+    return tr;
+  }));
+}
+
+async function loadRanking() {
+  const status = byId('ranking-status');
+  status.textContent = 'Carregando o ranking…';
+  try {
+    const data = await get('/api/ipf');
+    byId('ranking-version').textContent = 'Versão ' + data.version + ' · pesos: ' + data.weights_status + ' · base ' + data.database_version;
+    byId('ranking-weights').replaceChildren(...Object.entries(data.weights).map(([name, weight]) => {
+      const item = element('span', IPF_LABELS[name] + ' ' + weight + '%' + (data.required.includes(name) ? '' : ' (opcional)'));
+      item.style.setProperty('--swatch', IPF_COLORS[name]);
+      return item;
+    }));
+    ipfTable(byId('ranking-corridors-head'), byId('ranking-corridors'), data.corridors);
+    ipfTable(byId('ranking-pairs-head'), byId('ranking-pairs'), data.pairs);
+    byId('ranking-method').replaceChildren(...Object.entries(data.components).map(([name, text]) => element('li', IPF_LABELS[name] + ': ' + text)));
+    status.textContent = '';
+  } catch (error) {
+    errorMessage(status, error, loadRanking);
+  }
+}
+
 const sections = {
+  ranking: loadRanking,
   seguranca: loadSafety,
   rodovias: loadRoads,
   ferrovias: loadTriage,
